@@ -1,3 +1,4 @@
+from services.dashboard import current_season
 from fastapi import APIRouter
 from nba_api.stats.static import players
 from nba_api.stats.endpoints import commonplayerinfo, playercareerstats, leaguedashplayerstats
@@ -34,7 +35,8 @@ def search(q: str):
     return results[:10]
 
 @router.get("/leaders")
-def get_leaders(season: str = "2025-26"):
+def get_leaders(season: str | None = None):
+    season = season or current_season()
     cache_key = f"players_leaders_{season}"
     cached = get_cache(cache_key)
     if cached:

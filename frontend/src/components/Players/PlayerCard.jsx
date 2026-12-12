@@ -42,6 +42,7 @@ export default function PlayerCard({ player }) {
       <div className={styles.left}>
         <div className={styles.photoWrapper}>
           <img
+            loading="lazy"
             src={get_headshots(player.PLAYER_ID)}
             alt={player.PLAYER_NAME}
             className={styles.photo}
@@ -55,7 +56,7 @@ export default function PlayerCard({ player }) {
               alt={player.TEAM_ABBREVIATION}
               className={styles.teamLogo}
             />
-            <span className={styles.teamName}>{player.TEAM_ABBREVIATION}</span>
+            <span className={styles.teamName}>{player.TEAM_ABBREVIATION} · {player.POSITION}</span>
           </div>
         </div>
       </div>
@@ -68,7 +69,7 @@ export default function PlayerCard({ player }) {
           {stats.map(s => (
             <div key={s.label} className={styles.statRow}>
               <span className={styles.statLabel}>{s.label}</span>
-              <span className={styles.statValue}>{s.value}</span>
+              <span className={styles.statValue}>{s.value ?? "—"}</span>
             </div>
           ))}
         </div>

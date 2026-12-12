@@ -16,7 +16,7 @@
   min-height: 100vh;
   background: var(--bg);
   padding: 3rem 2rem 5rem;
-  padding-top: 4rem;
+  padding-top: 5rem; color: var(--text);
   font-family: 'DM Sans', sans-serif;
   position: relative;
   overflow: hidden;
@@ -82,7 +82,7 @@
 
 .grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(1fr, 1fr));
+  grid-template-columns: minmax(0, 1fr);
   gap: 1.25rem;
   max-width: 1400px;
   margin: 0 auto;
@@ -94,4 +94,26 @@
   font-size: 0.9rem;
   margin-top: 6rem;
   letter-spacing: 0.05em;
+}
+.status { text-align: center; color: var(--text-dim); margin: 1rem auto; font-size: .85rem; }
+@media (max-width: 600px) {
+  .page { padding-inline: .75rem; }
+}
+
+.links {
+  display: flex;
+  justify-content: center;
+  gap: 1.5rem;
+  margin-top: 1.25rem;
+}
+.links a {
+  color: var(--accent);
+  text-underline-offset: .3rem;
+}
+.grid { scroll-margin-top: 5rem; }
+.grid + .grid { margin-top: 4rem; }
+.grid > h2 {
+  font: 400 2.25rem 'Bebas Neue', sans-serif;
+  letter-spacing: .05em;
+  color: var(--accent);
 }

@@ -7,8 +7,8 @@
   flex-direction: row;
   height: 200px;
   transition: border-color 0.2s ease, transform 0.2s ease;
-  cursor: pointer;
-  min-width: 420px;
+  transform-style: preserve-3d;
+  min-width: 0;
 }
 
 .card:hover {
@@ -24,7 +24,7 @@
   padding: 1.25rem;
   flex-shrink: 0;
   width: 220px;
-  justify-content: top;
+  justify-content: center;
 }
 
 .top {
@@ -99,9 +99,11 @@
 }
 
 .starters {
-  display: flex;
+  display: grid;
+  flex: 1;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 0.4rem;
-  padding: 0.6rem 0.6rem 0.6rem 0;
+  padding: 0.8rem;
   align-items: flex-end;
   justify-content: flex-start;
 }
@@ -118,13 +120,15 @@
   font-weight: 500;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: var(--text-muted);
-  white-space: nowrap;
+  text-align: center;
+  color: var(--text-dim);
+  overflow-wrap: anywhere;
 }
 
 .starter {
   flex: 1;
   min-width: 0;
+  width: 100%;
   max-width: 180px;
   border-radius: 6px;
   object-fit: cover;
@@ -192,4 +196,20 @@
   font-size: 0.8rem;
   color: var(--text-muted);
   padding: 1.25rem;
+}
+@media (max-width: 1050px) {
+  .card { flex-wrap: wrap; height: auto; }
+  .left { flex: 1; width: auto; flex-direction: row; justify-content: flex-start; align-items: center; }
+  .divider { display: none; }
+  .starters { flex-basis: 100%; }
+  .loading { width: 100%; }
+}
+@media (max-width: 600px) {
+  .left { padding: .75rem; flex-direction: column; align-items: flex-start; }
+  .infoRow { flex-direction: row; align-items: center; gap: .5rem; }
+  .record { margin: 0; padding: .75rem; width: auto; }
+  .wins, .losses { font-size: 1.65rem; }
+  .starters { grid-template-columns: repeat(6, minmax(0, 1fr)); row-gap: 1rem; }
+  .starterWrapper { grid-column: span 2; }
+  .starterWrapper:nth-child(4) { grid-column: 2 / span 2; }
 }

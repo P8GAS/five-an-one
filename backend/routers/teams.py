@@ -1,6 +1,8 @@
+from services.lineups import latest_lineups
+from services.dashboard import current_season
 from fastapi import APIRouter
 from nba_api.stats.static import teams
-from nba_api.stats.endpoints import teamdetails, commonteamroster, boxscoretraditionalv2, teamgamelog, teamyearbyyearstats
+from nba_api.stats.endpoints import teamdetails, commonteamroster, teamyearbyyearstats
 from nba_api.library.http import NBAHTTP
 from services.cache import get_cache, set_cache
 import time
@@ -65,40 +67,26 @@ def get_roster(team_id: int):
         return cached
     time.sleep(0.6)
     
-    roster = commonteamroster.CommonTeamRoster(team_id=team_id)
+    roster = commonteamroster.CommonTeamRoster(team_id=team_id, season=current_season())
     roster = roster.get_data_frames()[0].to_dict(orient="records")
 
     set_cache(cache_key, roster)
 
     return roster
 
+@router.get("/lineups")
+def get_lineups():
+    return latest_lineups()
+
+
 @router.get("/{team_id}/starters")
 def get_starters(team_id: int):
-    cache_key = f"team_starters_{team_id}"
-    cached = get_cache(cache_key)
-    if cached:
-        return cached   
-    time.sleep(0.6)
-    
-    log = teamgamelog.TeamGameLog(team_id=team_id, season="2025-26")
-    last_game_id = log.get_data_frames()[0].iloc[0]["Game_ID"] or log.get_data_frames()[2].iloc[0]["Game_ID"]
+    return latest_lineups().get(str(team_id), {}).get("starters", [])
 
-    time.sleep(0.6)
-
-    box = boxscoretraditionalv2.BoxScoreTraditionalV2(game_id=last_game_id)
-    players = box.get_data_frames()[0]
-    starters_id = players[(players["START_POSITION"] != "") & (players["TEAM_ID"] == team_id)]
-    starters = [
-        {"id": int(row["PLAYER_ID"]), "name": row["PLAYER_NAME"]}
-        for _, row in starters_id.iterrows()
-    ]
-
-    set_cache(cache_key, starters)
-
-    return starters
 
 @router.get("/{team_id}/year_stats")
-def get_year_stats(team_id: int, season: str = "2025-26"):
+def get_year_stats(team_id: int, season: str | None = None):
+    season = season or current_season()
     cache_key = f"team_year_stats_{team_id}_{season}"
     cached = get_cache(cache_key)
     if cached:
@@ -118,18 +106,8 @@ def get_year_stats(team_id: int, season: str = "2025-26"):
 
 @router.get("/{team_id}/card_info")
 def get_card_info(team_id: int):
-    cache_key = f"team_card_info_{team_id}"
-    cached = get_cache(cache_key)
-    if cached:
-        return cached
-
-    data = {
+    return {
         "info": get_info(team_id),
         "stats": get_year_stats(team_id),
         "starters": get_starters(team_id),
     }
-
-    set_cache(cache_key, data)
-
-    return data
-

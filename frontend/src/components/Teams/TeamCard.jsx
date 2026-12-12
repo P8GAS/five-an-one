@@ -1,19 +1,10 @@
-import { useEffect, useState, useRef } from "react"
-import { get_team_card_info, get_team_logo } from "../../api/teams"
+import { useRef } from "react"
+import { get_team_logo } from "../../api/teams"
 import { get_headshots } from "../../api/players"
 import styles from "./TeamCard.module.css"
 
-export default function TeamCard({ team }) {
+export default function TeamCard({ team, lineup, loading, rank }) {
   const cardRef = useRef(null)
-  const [card_info, set_card_info] = useState(null)
-  const [loading, set_loading] = useState(true)
-
-  useEffect(() => {
-    get_team_card_info(team.id)
-      .then(res => set_card_info(res.data))
-      .finally(() => set_loading(false))
-  }, [team.id])
-
   const handle_mouse_move = (e) => {
     const card = cardRef.current
     if (!card) return
@@ -32,11 +23,11 @@ export default function TeamCard({ team }) {
   }
 
   return (
-    <div 
+    <div
       className={styles.card}
       ref={cardRef}
       onMouseMove={handle_mouse_move}
-      onMouseLeave={handle_mouse_leave}  
+      onMouseLeave={handle_mouse_leave}
     >
       <div className={styles.left}>
         <div className={styles.top}>
@@ -44,30 +35,30 @@ export default function TeamCard({ team }) {
           <div className={styles.identity}>
             <span className={styles.city}>{team.city}</span>
             <h2 className={styles.name}>{team.nickname}</h2>
-            <span className={styles.abbr}>{team.abbreviation}</span>
+            <span className={styles.abbr}>{rank && `#${rank} · `}{team.abbreviation}</span>
           </div>
         </div>
-        {card_info && (
-          <div className={styles.infoRow}>
-            <span className={styles.label}>Coach</span>
-            <span className={styles.value}>{card_info.info.HEADCOACH || "N/A"}</span>
-          </div>
-        )}
+        <div className={styles.infoRow}>
+          <span className={styles.label}>Cinq majeur</span>
+          {lineup && <time className={styles.value} dateTime={lineup.date}>
+            {lineup.date.slice(0, 10).split("-").reverse().join("/")}
+          </time>}
+        </div>
       </div>
 
       <div className={styles.divider} />
 
-      {card_info && (
+      {team.stats && (
         <div className={styles.record}>
           <div className={styles.recordNumbers}>
-            <span className={styles.wins}>{card_info.stats.wins}<em>W</em></span>
+            <span className={styles.wins}>{team.stats.wins}<em>W</em></span>
             <span className={styles.dash}>—</span>
-            <span className={styles.losses}>{card_info.stats.losses}<em>L</em></span>
+            <span className={styles.losses}>{team.stats.losses}<em>L</em></span>
           </div>
           <div className={styles.recordBar}>
             <div
               className={styles.recordBarFill}
-              style={{ width: `${(card_info.stats.wins / (card_info.stats.wins + card_info.stats.losses)) * 100}%` }}
+              style={{ width: `${(team.stats.wins / Math.max(1, team.stats.wins + team.stats.losses)) * 100}%` }}
             />
           </div>
         </div>
@@ -75,16 +66,18 @@ export default function TeamCard({ team }) {
 
       <div className={styles.divider} />
 
+      {!loading && !lineup && <p className={styles.loading}>Cinq indisponible</p>}
       {loading && <p className={styles.loading}>Chargement…</p>}
 
-      {card_info && (
+      {lineup && (
         <div className={styles.starters}>
-          {card_info.starters.map(player => (
+          {lineup.starters.map(player => (
             <div key={player.id} className={styles.starterWrapper}>
               <span className={styles.starterName}>
                 {player.name}
               </span>
               <img
+                loading="lazy"
                 src={get_headshots(player.id)}
                 alt={player.name}
                 className={styles.starter}

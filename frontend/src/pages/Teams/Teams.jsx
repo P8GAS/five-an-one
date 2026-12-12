@@ -1,38 +1,61 @@
 import { useEffect, useState } from "react"
-import { get_teams } from "../../api/teams"
 import TeamCard from "../../components/Teams/TeamCard"
 import styles from "./Teams.module.css"
 
-export default function Teams() {
-  const [teams, set_teams] = useState([])
-  const [loading, set_loading] = useState(true)
+export default function Teams({ teams }) {
+  const [lineups, setLineups] = useState(null)
 
   useEffect(() => {
-    get_teams()
-      .then(res => set_teams(res.data))
-      .finally(() => set_loading(false))
+    const controller = new AbortController()
+    async function refresh() {
+      try {
+        const response = await fetch(`${import.meta.env.VITE_API_URL || "http://localhost:8000"}/teams/lineups`, {
+          signal: controller.signal,
+        })
+        if (!response.ok) throw new Error(response.statusText)
+        setLineups(await response.json())
+      } catch {
+        if (!controller.signal.aborted) setLineups(previous => previous ?? {})
+      }
+    }
+    refresh()
+    const timer = setInterval(refresh, 900000)
+    return () => {
+      controller.abort()
+      clearInterval(timer)
+    }
   }, [])
 
-  if (loading) return <p>Chargement...</p>
+  const groups = [
+    { id: "East", label: "Conférence Est" },
+    { id: "West", label: "Conférence Ouest" },
+    { id: "unknown", label: "Conférence indisponible" },
+  ].map(group => ({
+    ...group,
+    teams: teams.filter(team => (team.conference || "unknown") === group.id)
+      .sort((a, b) => (b.stats?.wins ?? 0) - (a.stats?.wins ?? 0)
+        || (a.stats?.losses ?? 0) - (b.stats?.losses ?? 0)
+        || a.full_name.localeCompare(b.full_name)),
+  })).filter(group => group.teams.length)
 
   return (
-    <div className={styles.page}>
+    <>
       <header className={styles.header}>
-        <span className={styles.badge}>2025 – 26</span>
         <h1 className={styles.title}>NBA Dashboard</h1>
-        <p className={styles.subtitle}>30 franchises · Saison en cours</p>
+        <p className={styles.subtitle}>{teams.length} franchises · Cinq majeurs · Derniers matchs</p>
+        <nav className={styles.links} aria-label="Conférences">
+          {groups.map(group => <a key={group.id} href={`#${group.id}`}>{group.label}</a>)}
+        </nav>
       </header>
- 
-      {loading ? (
-        <div className={styles.loader}>Chargement des franchises…</div>
-      ) : (
-        <div className={styles.grid}>
-          {teams.map(team => (
-            <TeamCard key={team.id} team={team} />
+      {groups.map(group => (
+        <section key={group.id} id={group.id} className={styles.grid}>
+          <h2>{group.label}</h2>
+          {group.teams.map((team, index) => (
+            <TeamCard key={team.id} team={team} rank={team.stats && index + 1}
+              lineup={lineups?.[team.id]} loading={!lineups} />
           ))}
-        </div>
-      )}
-    </div>
-
+        </section>
+      ))}
+    </>
   )
 }

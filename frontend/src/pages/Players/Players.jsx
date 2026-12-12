@@ -1,43 +1,39 @@
-import { useEffect, useState } from "react"
-import { get_leaders } from "../../api/players"
+import { useState } from "react"
+import { useSearchParams } from "react-router-dom"
 import PlayerCard from "../../components/Players/PlayerCard"
 import styles from "./Players.module.css"
 
-export default function Players() {
-  const [players, setPlayers] = useState([])
+function normalize(text) {
+  return text.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().trim()
+}
+
+export default function Players({ teams }) {
   const [search, setSearch] = useState("")
-  const [loading, setLoading] = useState(true)
-
-  useEffect(() => {
-    get_leaders()
-      .then(res => setPlayers(res.data))
-      .finally(() => setLoading(false))
-  }, [])
-
-  const filtered = players.filter(p =>
-    p.PLAYER_NAME.toLowerCase().includes(search.toLowerCase())
-  )
+  const [params, setParams] = useSearchParams()
+  const team = params.get("team") || ""
+  const query = normalize(search)
+  const filtered = teams
+    .filter(t => !team || team === t.abbreviation)
+    .flatMap(t => t.roster)
+    .filter(p => normalize(p.PLAYER_NAME).includes(query))
+    .sort((a, b) => (b.PTS ?? -1) - (a.PTS ?? -1))
 
   return (
-    <div className={styles.page}>
+    <>
       <header className={styles.header}>
         <h1 className={styles.title}>Players</h1>
-        <input
-          className={styles.search}
-          placeholder="Rechercher un joueur…"
-          value={search}
-          onChange={e => setSearch(e.target.value)}
-        />
+        <select className={styles.search} aria-label="Équipe" value={team}
+          onChange={e => setParams(e.target.value ? { team: e.target.value } : {})}>
+          <option value="">Toutes les équipes</option>
+          {teams.map(t => <option key={t.id} value={t.abbreviation}>{t.full_name}</option>)}
+        </select>
+        <input className={styles.search} placeholder="Rechercher un joueur…"
+          value={search} onChange={e => setSearch(e.target.value)} />
+        <p>{filtered.length ? `${filtered.length} joueurs · Moyennes par match` : "Aucun joueur trouvé"}</p>
       </header>
-      {loading ? (
-        <div className={styles.loader}>Chargement…</div>
-      ) : (
-        <div className={styles.grid}>
-          {filtered.map(player => (
-            <PlayerCard key={player.PLAYER_ID} player={player} />
-          ))}
-        </div>
-      )}
-    </div>
+      <div className={styles.grid}>
+        {filtered.map(player => <PlayerCard key={player.PLAYER_ID} player={player} />)}
+      </div>
+    </>
   )
 }
