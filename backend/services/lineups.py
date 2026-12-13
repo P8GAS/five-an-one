@@ -1,5 +1,8 @@
 from concurrent.futures import ThreadPoolExecutor
 from datetime import date
+from itertools import takewhile
+from collections import defaultdict
+from nba_api.stats.static import teams
 import logging
 from threading import Lock
 from time import time
@@ -42,34 +45,63 @@ def game_starters(game_id):
 
 def latest_lineups():
     season = current_season()
-    key = f"lineups_{season}"
+    key = f"lineups_v3_{season}"
     with _lock:
         cached = get_cache(key)
         if cached and time() - cached["timestamp"] < (900 if len(cached["teams"]) == 30 else 60):
             return cached["teams"]
-        latest = {}
-        phases = ["Regular Season"]
+        history = defaultdict(list)
+        scores = defaultdict(dict)
+        # NBA Cup games overlap the regular season, except for the final.
+        phases = ["Regular Season", "IST"]
+        complete = True
         if 4 <= date.today().month <= 9:
             phases.extend(["PlayIn", "Playoffs"])
         for phase in phases:
             try:
                 games = rows(LeagueGameLog, season, season_type_all_star=phase)
             except Exception:
+                complete = False
                 logger.exception("Could not load %s games", phase)
                 continue
             for game in games:
                 team = str(game["TEAM_ID"])
-                if game["WL"] in ("W", "L") and game["GAME_DATE"] > latest.get(team, ("",))[0]:
-                    latest[team] = (game["GAME_DATE"], game["GAME_ID"])
+                if team in scores[game["GAME_ID"]]:
+                    continue
+                if game["WL"] in ("W", "L") and game["PTS"] is not None:
+                    history[team].append(game)
+                    scores[game["GAME_ID"]][team] = game["PTS"]
 
-        ids = sorted({game_id for _, game_id in latest.values()})
+        if not complete and cached:
+            return cached["teams"]
+        for games in history.values():
+            games.sort(key=lambda g: g["GAME_DATE"], reverse=True)
+        ids = sorted({games[0]["GAME_ID"] for games in history.values()})
         with ThreadPoolExecutor(max_workers=4) as pool:
             boxes = dict(zip(ids, pool.map(game_starters, ids)))
         result = dict(cached["teams"]) if cached else {}
-        for team, (day, game_id) in latest.items():
+        names = {str(t["id"]): t["nickname"] for t in teams.get_teams()}
+        for team, games in history.items():
+            last = games[0]
+            game_id = last["GAME_ID"]
+            day = last["GAME_DATE"]
+            previous = result.get(team, {})
+            if day < previous.get("date", ""):
+                continue
+            streak = sum(1 for _ in takewhile(lambda g: g["WL"] == last["WL"], games))
             starters = boxes[game_id].get(team)
-            if starters and day >= result.get(team, {}).get("date", ""):
-                result[team] = {"date": day, "starters": starters}
-        if result:
+            if not starters and day == previous.get("date"):
+                starters = previous.get("starters")
+            result[team] = {
+                "date": day, "starters": starters or [],
+                "outcome": last["WL"], "streak": streak,
+            }
+            for opponent, points in scores[game_id].items():
+                if opponent != team:
+                    result[team]["result"] = {
+                        "points": last["PTS"], "against": points,
+                        "opponent": names.get(opponent, last["MATCHUP"].split()[-1]),
+                    }
+        if result and complete:
             set_cache(key, {"timestamp": time(), "teams": result})
         return result

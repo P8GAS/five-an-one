@@ -1,3 +1,4 @@
+from services.player_detail import player_detail
 from services.dashboard import current_season
 from fastapi import APIRouter
 from nba_api.stats.static import players
@@ -91,3 +92,8 @@ def get_card_info(player_id: int):
     }
     set_cache(cache_key, data)
     return data
+
+
+@router.get("/{player_id}/details")
+def get_details(player_id: int, team: str):
+    return player_detail(player_id, team)

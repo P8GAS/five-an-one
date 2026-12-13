@@ -3,7 +3,7 @@ import { get_headshots } from "../../api/players"
 import { get_team_logo } from "../../api/teams"
 import styles from "../Players/PlayerCard.module.css"
 
-export default function PlayerCard({ player }) {
+export default function PlayerCard({ player, onOpen }) {
   const cardRef = useRef(null)
 
   const handleMouseMove = (e) => {
@@ -36,6 +36,17 @@ export default function PlayerCard({ player }) {
     <div
       className={styles.card}
       ref={cardRef}
+      role={onOpen ? "button" : undefined}
+      tabIndex={onOpen ? 0 : undefined}
+      aria-label={player.PLAYER_NAME}
+      aria-haspopup={onOpen ? "dialog" : undefined}
+      onClick={onOpen ? () => onOpen(player, cardRef.current) : undefined}
+      onKeyDown={e => {
+        if (onOpen && (e.key === "Enter" || e.key === " ")) {
+          e.preventDefault()
+          onOpen(player, cardRef.current)
+        }
+      }}
       onMouseMove={handleMouseMove}
       onMouseLeave={handleMouseLeave}
     >

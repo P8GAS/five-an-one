@@ -3,7 +3,9 @@ import { get_team_logo } from "../../api/teams"
 import { get_headshots } from "../../api/players"
 import styles from "./TeamCard.module.css"
 
-export default function TeamCard({ team, lineup, loading, rank }) {
+export default function TeamCard({ team, lineup, loading, rank, coach, favorite, onPin }) {
+  const won = lineup?.outcome === "W"
+  const result = lineup?.result
   const cardRef = useRef(null)
   const handle_mouse_move = (e) => {
     const card = cardRef.current
@@ -38,6 +40,14 @@ export default function TeamCard({ team, lineup, loading, rank }) {
             <span className={styles.abbr}>{rank && `#${rank} · `}{team.abbreviation}</span>
           </div>
         </div>
+        <button className={styles.pin} aria-pressed={favorite} onClick={onPin}
+          aria-label={`Favori · ${team.full_name}`}>
+          {favorite ? "★" : "☆"}
+        </button>
+        <div className={styles.infoRow}>
+          <span className={styles.label}>Coach</span>
+          <span className={styles.value}>{coach}</span>
+        </div>
         <div className={styles.infoRow}>
           <span className={styles.label}>Cinq majeur</span>
           {lineup && <time className={styles.value} dateTime={lineup.date}>
@@ -48,8 +58,8 @@ export default function TeamCard({ team, lineup, loading, rank }) {
 
       <div className={styles.divider} />
 
-      {team.stats && (
-        <div className={styles.record}>
+      <div className={styles.record}>
+        {team.stats && <>
           <div className={styles.recordNumbers}>
             <span className={styles.wins}>{team.stats.wins}<em>W</em></span>
             <span className={styles.dash}>—</span>
@@ -61,15 +71,24 @@ export default function TeamCard({ team, lineup, loading, rank }) {
               style={{ width: `${(team.stats.wins / Math.max(1, team.stats.wins + team.stats.losses)) * 100}%` }}
             />
           </div>
-        </div>
-      )}
+        </>}
+        {lineup && <div className={won ? styles.win : styles.loss}>
+          {lineup.streak} {won ? "victoire" : "défaite"}{lineup.streak > 1 && "s"} de suite
+        </div>}
+        {result && <div className={styles.result}>
+          <strong className={won ? styles.win : styles.loss}>
+            {won ? "Victoire" : "Défaite"} {result.points}–{result.against}
+          </strong>
+          <span>contre {result.opponent}</span>
+        </div>}
+      </div>
 
       <div className={styles.divider} />
 
-      {!loading && !lineup && <p className={styles.loading}>Cinq indisponible</p>}
+      {!loading && !lineup?.starters.length && <p className={styles.loading}>Cinq indisponible</p>}
       {loading && <p className={styles.loading}>Chargement…</p>}
 
-      {lineup && (
+      {lineup?.starters.length > 0 && (
         <div className={styles.starters}>
           {lineup.starters.map(player => (
             <div key={player.id} className={styles.starterWrapper}>

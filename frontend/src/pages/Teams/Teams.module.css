@@ -101,19 +101,22 @@
 }
 
 .links {
-  display: flex;
-  justify-content: center;
-  gap: 1.5rem;
-  margin-top: 1.25rem;
+  display: inline-flex;
+  border-radius: 12px;
+  padding: 4px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  margin-top: 1.5rem;
 }
-.links a {
-  color: var(--accent);
-  text-underline-offset: .3rem;
+.links button {
+  background: transparent;
+  color: var(--text-dim);
+  border: none;
+  border-radius: 8px;
+  padding: .65rem clamp(.55rem, 3vw, 2rem);
+  font: inherit;
+  font-size: .9rem;
+  cursor: pointer;
 }
-.grid { scroll-margin-top: 5rem; }
-.grid + .grid { margin-top: 4rem; }
-.grid > h2 {
-  font: 400 2.25rem 'Bebas Neue', sans-serif;
-  letter-spacing: .05em;
-  color: var(--accent);
-}
+.links button:hover { color: var(--text); }
+.links button[aria-pressed=true] { background: var(--accent-soft); color: var(--accent); }

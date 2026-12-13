@@ -1,3 +1,4 @@
+from services.coaches import head_coaches
 from services.lineups import latest_lineups
 from services.dashboard import current_season
 from fastapi import APIRouter
@@ -73,6 +74,11 @@ def get_roster(team_id: int):
     set_cache(cache_key, roster)
 
     return roster
+
+@router.get("/coaches")
+def get_coaches():
+    return head_coaches()
+
 
 @router.get("/lineups")
 def get_lineups():

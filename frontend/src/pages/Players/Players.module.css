@@ -72,3 +72,23 @@
     margin-top: 6rem;
 }
 .search { margin: .5rem; max-width: 95%; }
+
+.pagination {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+  margin-top: 1.5rem;
+  font-size: .9rem;
+  font-variant-numeric: tabular-nums;
+}
+.pagination button {
+  background: var(--surface);
+  color: var(--accent);
+  border: 1px solid var(--border);
+  border-radius: .6rem;
+  padding: .65rem .8rem;
+  cursor: pointer;
+}
+.pagination button:disabled { opacity: .45; cursor: default; }
+.pagination button:hover:enabled { background: var(--accent-soft); }
